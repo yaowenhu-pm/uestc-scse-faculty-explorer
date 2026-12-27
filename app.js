@@ -1,7 +1,8 @@
 import { asArray, departmentOptions, filteredFaculty, GRADES, normalizeFilters, researchSummary, titleOptions } from "./faculty.js?v=full-list-v1";
 import { displayGrade, GRADE_FILTER_OPTIONS, gradeFilterLabel, subgradeOf } from "./grade-bands.js?v=subgrades-v2";
 
-const state = { faculty: [], search: "", grade: "", department: "", title: "", sort: "score" };
+const DEFAULT_SORT = "directory";
+const state = { faculty: [], search: "", grade: "", department: "", title: "", sort: DEFAULT_SORT };
 const $ = (selector) => document.querySelector(selector);
 const componentLabels = { hardSignal: ["研究荣誉", 30], projects: ["科研项目", 25], publications: ["代表成果", 25], recency: ["近年记录", 10], coverage: ["证据覆盖", 10] };
 const esc = (value) => String(value ?? "").replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
@@ -10,12 +11,13 @@ let dialogOpener = null;
 
 function updateUrl() {
   const params = new URLSearchParams();
-  for (const key of ["search", "grade", "department", "title", "sort"]) if (state[key] && !(key === "sort" && state[key] === "score")) params.set(key, state[key]);
+  for (const key of ["search", "grade", "department", "title", "sort"]) if (state[key] && !(key === "sort" && state[key] === DEFAULT_SORT)) params.set(key, state[key]);
   history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
 }
 
 function readUrl() {
   const params = new URLSearchParams(location.search);
+  if (!params.has("sort")) params.set("sort", DEFAULT_SORT);
   Object.assign(state, normalizeFilters(state.faculty, Object.fromEntries(params)));
   syncControls();
 }
@@ -52,7 +54,7 @@ function renderFilterState() {
     button.setAttribute("aria-pressed", String(selected));
   });
   const active = ["search", "grade", "department", "title"].filter((key) => state[key]);
-  $("#reset-filters").hidden = !active.length && state.sort === "score";
+  $("#reset-filters").hidden = !active.length && state.sort === DEFAULT_SORT;
   $("#active-filters").hidden = !active.length;
   $("#active-filters").innerHTML = active.map((key) => {
     const label = key === "search" ? `搜索：${state[key]}` : key === "grade" ? gradeFilterLabel(state[key]) : state[key];
@@ -61,7 +63,7 @@ function renderFilterState() {
 }
 
 function resetFilters() {
-  Object.assign(state, { search: "", grade: "", department: "", title: "", sort: "score" });
+  Object.assign(state, { search: "", grade: "", department: "", title: "", sort: DEFAULT_SORT });
   syncControls();
   renderFaculty();
 }
@@ -164,6 +166,7 @@ async function init() {
   if (!response.ok) throw new Error("数据加载失败");
   state.faculty = await response.json();
   if (!Array.isArray(state.faculty)) throw new Error("数据格式错误");
+  if (state.faculty[0]?.sourceDate) $("#snapshot-date").textContent = state.faculty[0].sourceDate;
   populateFilters();
   readUrl();
   bindControls();

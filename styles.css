@@ -210,3 +210,6 @@ dialog::backdrop { background: #19284170; backdrop-filter: blur(3px); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+.snapshot-note { color: var(--muted, #526570); font-size: 14px; line-height: 1.65; margin: 0 0 12px; }
+.snapshot-note a { text-decoration: underline; text-underline-offset: 3px; }
